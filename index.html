@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pacific Mall Directory</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;background:#f4f6f9}
+
+.header{
+  position:sticky;top:0;z-index:10;
+  background:#fff;padding:12px;
+  text-align:center;
+  font-size:18px;
+  font-weight:bold;
+  color:#9B1C1C;
+  border-bottom:1px solid #ddd
+}
+
+.search{padding:10px;background:#fff}
+.search input{
+  width:100%;padding:10px 14px;
+  border-radius:20px;border:1px solid #ccc
+}
+
+.filters{
+  display:flex;gap:8px;
+  padding:10px;background:#fff;
+  overflow-x:auto
+}
+.chip{
+  padding:8px 14px;border-radius:20px;
+  background:#eee;font-size:14px;
+  cursor:pointer;white-space:nowrap
+}
+.chip.active{background:#9B1C1C;color:#fff}
+
+.section-title{
+  padding:10px;
+  font-weight:bold;color:#333
+}
+
+.card{
+  background:#fff;margin:10px;
+  border-radius:14px;
+  box-shadow:0 1px 4px rgba(0,0,0,.1)
+}
+.card-head{
+  display:flex;align-items:center;
+  padding:10px
+}
+.avatar{
+  width:42px;height:42px;border-radius:50%;
+  background:#ddd;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:bold;margin-right:10px
+}
+.card-head h4{margin:0}
+.card-head p{margin:0;font-size:12px;color:#777}
+.like{margin-left:auto;font-size:22px;cursor:pointer}
+</style>
+</head>
+
+<body>
+
+<div class="header">Pacific Mall, Tagore Garden</div>
+
+<div class="search">
+  <input id="search" placeholder="Search brands..." onkeyup="applyFilters()">
+</div>
+
+<!-- FLOOR FILTER -->
+<div class="filters">
+  <div class="chip active" onclick="setFloor('ALL',this)">Floor</div>
+  <div class="chip" onclick="setFloor('LGF',this)">LGF</div>
+  <div class="chip" onclick="setFloor('GF',this)">GF</div>
+  <div class="chip" onclick="setFloor('FF',this)">FF</div>
+  <div class="chip" onclick="setFloor('SF',this)">SF</div>
+  <div class="chip" onclick="setFloor('TF',this)">TF</div>
+</div>
+
+<!-- CATEGORY FILTER -->
+<div class="filters">
+  <div class="chip active" onclick="setCategory('ALL',this)">Category</div>
+  <div class="chip" onclick="setCategory('ANCHOR',this)">Anchor</div>
+  <div class="chip" onclick="setCategory('APPAREL',this)">Apparel</div>
+  <div class="chip" onclick="setCategory('NON APPERAL',this)">Non Apparel</div>
+  <div class="chip" onclick="setCategory('F&B',this)">F&B Restro</div>
+  <div class="chip" onclick="setCategory('F&B FOODCOURT',this)">FoodCourt</div>
+  <div class="chip" onclick="setCategory('ENTERTAINMENT',this)">Entertainment</div>
+</div>
+
+<div class="section-title">Stores</div>
+<div id="stores"></div>
+
+<script>
+const SHEET_ID = "1Yg-chO0P_0DHluqAMvt5Nwh8atgvu9VWrSfiVzPD6DE";
+const URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
+
+let DATA=[], FLOOR="ALL", CATEGORY="ALL";
+
+/* FETCH FROM GOOGLE SHEET */
+fetch(URL)
+.then(res => res.text())
+.then(text => {
+  const json = JSON.parse(text.substring(47).slice(0,-2));
+  DATA = json.table.rows.map(r => ({
+    brand: r.c[1]?.v || "",
+    floor: (r.c[2]?.v || "").toUpperCase(),
+    category: (r.c[3]?.v || "").toUpperCase()
+  })).filter(x => x.brand);
+  applyFilters();
+});
+
+/* FILTER CONTROLS */
+function setFloor(f,el){
+  FLOOR=f;
+  el.parentElement.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+  el.classList.add("active");
+  applyFilters();
+}
+
+function setCategory(c,el){
+  CATEGORY=c;
+  el.parentElement.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+  el.classList.add("active");
+  applyFilters();
+}
+
+/* MAIN FILTER */
+function applyFilters(){
+  const q=document.getElementById("search").value.toLowerCase();
+  let html="";
+
+  DATA.forEach(s=>{
+    if(
+      (FLOOR==="ALL" || s.floor===FLOOR) &&
+      (CATEGORY==="ALL" || s.category.includes(CATEGORY)) &&
+      s.brand.toLowerCase().includes(q)
+    ){
+      html += `
+      <div class="card">
+        <div class="card-head">
+          <div class="avatar">${s.brand[0]}</div>
+          <div>
+            <h4>${s.brand}</h4>
+            <p>${s.floor} • ${s.category}</p>
+          </div>
+          <div class="like" onclick="this.innerHTML=this.innerHTML=='❤️'?'🤍':'❤️'">🤍</div>
+        </div>
+      </div>`;
+    }
+  });
+
+  document.getElementById("stores").innerHTML = html || "No brands found";
+}
+</script>
+
+</body>
+</html>
